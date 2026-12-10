@@ -14,6 +14,7 @@
     "check:authentication-ui": "node --experimental-strip-types scripts/check-authentication-ui.mjs"
   },
   "dependencies": {
+    "jspdf": "4.2.1",
     "framer-motion": "^13.4.0",
     "motion": "^13.4.0",
     "@base-ui/react": "^1.8.0",
