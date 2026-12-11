@@ -47,9 +47,10 @@ const identities = {
   admin: { title: 'Control room', name: 'StageLink Admin', initials: 'AD', tag: 'Platform operations', note: 'Keep the show running.' },
 };
 
-export default function DashboardShell({ role, navItems, activeTab, onNavigate, onGoToLanding, onOpenChat, controls, children }: {
+export default function DashboardShell({ role, navItems, activeTab, onNavigate, onGoToLanding, onOpenChat, controls, children, connectedContent = false, notifications }: {
   role: keyof typeof identities; navItems: DashboardNav[]; activeTab: string;
   onNavigate: (tab: string) => void; onGoToLanding?: () => void; onOpenChat?: () => void; controls?: ReactNode; children: ReactNode;
+  connectedContent?: boolean; notifications?: ReactNode;
 }) {
   const { state: dashboard } = useDashboard();
   const { state: bookings } = useBooking();
@@ -85,7 +86,7 @@ export default function DashboardShell({ role, navItems, activeTab, onNavigate, 
     window.addEventListener('pointermove', move, { passive: true });
     return () => window.removeEventListener('pointermove', move);
   }, [hoverAvailable, hoverExpanded, setHoverExpanded]);
-  const unreadMessages = role === 'admin' ? 0 :
+  const unreadMessages = role === 'admin' || connectedContent ? 0 :
     bookings.bookings.filter(record => visibleTo(record, role)).reduce((sum, record) => sum + unreadFor(bookings, record, role), 0) +
     dashboard.inquiries.filter(item => role === 'customer' || item.provider === role).reduce((sum, item) => sum + inquiryUnread(item, role), 0);
   const profile = role === 'admin' ? null : dashboard.profiles[role];
@@ -148,8 +149,8 @@ export default function DashboardShell({ role, navItems, activeTab, onNavigate, 
         <header className="sl-topbar">
           <div><button className="sl-topbar-label sl-topbar-home" onClick={onGoToLanding} aria-label="Go to landing page">WORKSPACE</button><span className="sl-topbar-divider">/</span><span>{navItems.find(item => item.id === activeTab)?.label ?? 'Discover'}</span></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span className="sl-demo-indicator"><i /> Demo workspace</span>
-            <DemoReset /><NotificationCenter />
+            {!connectedContent && <><span className="sl-demo-indicator"><i /> Demo workspace</span><DemoReset /></>}
+            {notifications ?? (!connectedContent && <NotificationCenter />)}
             {onOpenChat && (
               <button
                 onClick={onOpenChat}
@@ -201,8 +202,8 @@ export default function DashboardShell({ role, navItems, activeTab, onNavigate, 
           </div>
         </header>
         <main ref={contentRef} id="dashboard-content" className="sl-main" tabIndex={-1}>
-          {dashboard.maintenance && <div className="mg-workspace-banner mg-maintenance-banner" role="status"><strong>Maintenance preview</strong>The demo is showing a maintenance notice. You can continue exploring the workspace.</div>}
-          {dashboard.announcement && <div className="mg-workspace-banner" role="status"><strong>From the StageLink team · Demo announcement</strong>{dashboard.announcement}</div>}
+          {!connectedContent && dashboard.maintenance && <div className="mg-workspace-banner mg-maintenance-banner" role="status"><strong>Maintenance preview</strong>The demo is showing a maintenance notice. You can continue exploring the workspace.</div>}
+          {!connectedContent && dashboard.announcement && <div className="mg-workspace-banner" role="status"><strong>From the StageLink team · Demo announcement</strong>{dashboard.announcement}</div>}
 {children}</main>
         <footer className="sl-footer"><span>STAGELINK</span><span>Made for moments that matter.</span><span>BACKSTAGE / 2026</span></footer>
       </div>
