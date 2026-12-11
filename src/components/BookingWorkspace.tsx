@@ -1,7 +1,7 @@
 import CalendarDayActions from './CalendarDayActions'
 import { isFullDayBlock } from '../lib/calendar'
 import { useDashboard } from '../lib/DashboardContext'
-import { Notice } from './DashboardUI'
+import { Notice, requestDashboardNavigation } from './DashboardUI'
 import '../calendar.css'
 import { GigPackagePicker, GigPackageSummary } from './GigPackages'
 import { packageSnapshot, packageEnd, choiceError, packagePriceLabel, type PackageChoice } from '../lib/gigPackages'
@@ -1059,7 +1059,7 @@ export default function BookingWorkspace({
   const requestNavigation = (run: () => void) => {
     if (screen.kind === "form" || screen.kind === "review")
       setFormGuard({ run })
-    else run()
+    else requestDashboardNavigation(run)
   }
   const role = actor === "artist" || actor === "renter" ? actor : "customer"
   const bookings = state.bookings.filter((record) => visibleTo(record, actor))

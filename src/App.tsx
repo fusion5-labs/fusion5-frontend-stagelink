@@ -92,22 +92,30 @@ export default function App() {
   const [supportTarget, setSupportTarget] = useState<{ id: string; accountId: string; role: AccountRole; key: number }>();
   const [bookingTab, setBookingTab] = useState<'chat' | 'checkout'>('chat');
   const [workspace, setWorkspace] = useState<{ section: WorkspaceSection; id?: string; serviceId?: string; packageChoice?: PackageChoice; inquiryId?: string; key: number }>({ section: 'bookings', key: 0 });
-  const openWorkspace = (section: WorkspaceSection = 'bookings', id?: string) => { setWorkspace(previous => ({ section, id, key: previous.key + 1 })); setView('workspace'); };
-  useEffect(() => { const openThread = (event: Event) => { const id = (event as CustomEvent<string>).detail; if (typeof id === 'string') { const run = () => openWorkspace('chat', id); if (window.dispatchEvent(new CustomEvent('stagelink:before-navigation', { detail: run, cancelable: true }))) run(); } }; window.addEventListener('stagelink:open-thread', openThread); return () => window.removeEventListener('stagelink:open-thread', openThread); }, []);
+  const openWorkspace = useCallback((section: WorkspaceSection = 'bookings', id?: string) => {
+    setWorkspace(previous => ({ section, id, key: previous.key + 1 }));
+    setView('workspace');
+  }, []);
+  useEffect(() => {
+    const openThread = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === 'string') requestDashboardNavigation(() => openWorkspace('chat', id));
+    };
+    window.addEventListener('stagelink:open-thread', openThread);
+    return () => window.removeEventListener('stagelink:open-thread', openThread);
+  }, [openWorkspace]);
   useEffect(() => {
     const openUpdate = (event: Event) => {
       const detail = (event as CustomEvent<{ id: string; section: 'bookings' | 'payments' | 'chat' }>).detail;
       if (!detail || typeof detail.id !== 'string' || !['bookings', 'payments', 'chat'].includes(detail.section)) return;
-      const run = () => {
+      requestDashboardNavigation(() => {
         if (role === 'admin') { setAdminTarget(previous => ({ id: detail.id, key: (previous?.key ?? 0) + 1 })); setView('main'); }
         else openWorkspace(detail.section, detail.id);
-      };
-      const guard = new CustomEvent('stagelink:before-navigation', { detail: run, cancelable: true });
-      if (window.dispatchEvent(guard)) run();
+      });
     };
     window.addEventListener('stagelink:open-update', openUpdate);
     return () => window.removeEventListener('stagelink:open-update', openUpdate);
-  }, [role]);
+  }, [openWorkspace, role]);
   const currentSupportTarget = supportTarget?.accountId === backend.account?.id && supportTarget?.role === role ? supportTarget : undefined;
   const [pendingMarket, setPendingMarket] = useState<MarketIntent | null>(null);
   const [customerPrompt, setCustomerPrompt] = useState(false);
